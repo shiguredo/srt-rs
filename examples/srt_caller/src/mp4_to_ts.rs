@@ -151,6 +151,8 @@ impl Mp4ToTsConverter {
                         audio_timescale = track.timescale.get();
                     }
                 }
+                // MPEG2-TS への変換対象は映像と音声のみのため、字幕トラックは無視する
+                TrackKind::Subtitle => {}
             }
         }
 

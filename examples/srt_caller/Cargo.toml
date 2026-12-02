@@ -8,10 +8,10 @@ publish = false
 getrandom = "0.4"
 mpeg2ts = "0.6"
 noargs = "0.4"
-shiguredo_mp4 = "2026.3"
+shiguredo_mp4 = "2026.5"
 shiguredo_srt = { path = "../.." }
 tokio = {
-  version = "1.52",
+  version = "1.54",
   features = [
     "macros",
     "net",

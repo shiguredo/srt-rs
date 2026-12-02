@@ -80,3 +80,5 @@
   - @voluntas
 - [UPDATE] tests/sansio_test.rs を tests/test_srt_connection.rs にリネームする
   - @voluntas
+- [UPDATE] 字幕トラックを含む MP4 を MPEG2-TS へ変換する際に、字幕トラックを無視するよう対応する
+  - @voluntas
