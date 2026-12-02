@@ -118,18 +118,27 @@ pub enum ConnectionEvent {
     Connected,
     /// データ受信
     DataReceived {
+        /// 受信したペイロード
         payload: Vec<u8>,
+        /// メッセージ番号
         message_number: u32,
+        /// パケットのタイムスタンプ
         timestamp: u32,
     },
     /// 状態変化
-    StateChanged(ConnectionState),
+    StateChanged(#[doc = "新しい接続状態"] ConnectionState),
     /// エラー発生
-    Error(String),
+    Error(#[doc = "エラーメッセージ"] String),
     /// 切断
-    Disconnected { reason: String },
+    Disconnected {
+        /// 切断理由
+        reason: String,
+    },
     /// キーリフレッシュが必要
-    KeyRefreshNeeded { key_length: usize },
+    KeyRefreshNeeded {
+        /// 鍵長 (バイト)
+        key_length: usize,
+    },
 }
 
 /// 接続出力アクション
@@ -138,9 +147,17 @@ pub enum ConnectionOutput {
     /// パケット送信
     SendPacket(Vec<u8>),
     /// タイマー設定
-    SetTimer { id: TimerId, duration_micros: u64 },
+    SetTimer {
+        /// タイマー ID
+        id: TimerId,
+        /// タイマー発火までの時間 (マイクロ秒)
+        duration_micros: u64,
+    },
     /// タイマークリア
-    ClearTimer { id: TimerId },
+    ClearTimer {
+        /// タイマー ID
+        id: TimerId,
+    },
 }
 
 /// 接続オプション
@@ -977,7 +994,7 @@ impl SrtConnection {
     fn handle_ackack(&mut self, pkt: ControlPacket, now: Timestamp) -> Result<(), Error> {
         let ack_number = pkt.type_specific_info;
 
-        // RTT を更新 (ACK 送信時刻はReceiverBuffer内で管理)
+        // RTT を更新 (ACK 送信時刻は ReceiverBuffer 内で管理)
         if let Some(ref mut receiver) = self.receiver {
             receiver.handle_ackack(ack_number, now);
         }
@@ -1104,7 +1121,7 @@ impl SrtConnection {
 
     /// 接続確立後のタイマーを設定
     fn setup_connection_timers(&mut self) {
-        // キープアライブタイマー (1秒)
+        // キープアライブタイマー (1 秒)
         self.output_queue.push_back(ConnectionOutput::SetTimer {
             id: TimerId::Keepalive,
             duration_micros: 1_000_000,
@@ -1122,7 +1139,7 @@ impl SrtConnection {
             duration_micros: 20_000,
         });
 
-        // 非活性タイマー (5秒)
+        // 非活性タイマー (5 秒)
         self.output_queue.push_back(ConnectionOutput::SetTimer {
             id: TimerId::Inactivity,
             duration_micros: INACTIVITY_TIMEOUT_MICROS,
@@ -1447,7 +1464,7 @@ fn parse_loss_list(data: &[u8]) -> Vec<u32> {
         };
 
         if word & 0x8000_0000 != 0 {
-            // Range: [word & 0x7FFF_FFFF, next_word]
+            // 範囲形式: [word & 0x7FFF_FFFF, next_word]
             if slice.len() >= 4 {
                 let start = word & 0x7FFF_FFFF;
                 let end = match crate::buf::read_u32(&mut slice) {
@@ -1465,7 +1482,7 @@ fn parse_loss_list(data: &[u8]) -> Vec<u32> {
                 }
             }
         } else {
-            // Single sequence number
+            // 単一のシーケンス番号
             result.push(word);
         }
     }
@@ -1505,7 +1522,7 @@ fn encode_loss_list(loss_list: &[u32]) -> Vec<u8> {
             // 単一のシーケンス番号
             write_u32(&mut result, start & 0x7FFF_FFFF);
         } else {
-            // 範囲: 2つ以上連続する場合は範囲エンコード
+            // 範囲: 2 つ以上連続する場合は範囲エンコード
             // 最初の word は MSB を 1 に設定
             write_u32(&mut result, (start & 0x7FFF_FFFF) | 0x8000_0000);
             write_u32(&mut result, end & 0x7FFF_FFFF);

@@ -5,5 +5,7 @@ edition = "2024"
 publish = false
 
 [dev-dependencies]
-proptest = "1.12"
+# プロパティベーステスト
+noprop = "0.2"
+# 本体ライブラリ
 shiguredo_srt = { path = "../" }

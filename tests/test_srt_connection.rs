@@ -5,10 +5,14 @@
 //! ハンドシェイクの一部テストは相互接続させず、`HandshakePacket` で組み立てたパケットを
 //! Listener 側に直接流し込む。
 
-use shiguredo_srt::{
-    ConnectionEvent, ConnectionOptions, ConnectionOutput, ConnectionState, Error, ErrorKind,
-    HandshakePacket, HandshakeType, KeyLength, SrtConnection, SrtPacket, TimerId, Timestamp,
+use shiguredo_srt::crypto::KeyLength;
+use shiguredo_srt::error::{Error, ErrorKind};
+use shiguredo_srt::srt_connection::{
+    ConnectionEvent, ConnectionOptions, ConnectionOutput, ConnectionState, SrtConnection, TimerId,
 };
+use shiguredo_srt::srt_handshake::{HandshakePacket, HandshakeType};
+use shiguredo_srt::srt_packet::SrtPacket;
+use shiguredo_srt::time::Timestamp;
 
 /// テスト用のデフォルトオプション (TSBPD 遅延を 0 にして即時配信)
 fn test_options() -> ConnectionOptions {
@@ -49,7 +53,7 @@ fn transfer_listener_to_caller(
     }
 }
 
-/// 双方向でパケットを交換 (1ラウンド)
+/// 双方向でパケットを交換 (1 ラウンド)
 fn exchange_packets(caller: &mut SrtConnection, listener: &mut SrtConnection, now: Timestamp) {
     transfer_caller_to_listener(caller, listener, now);
     transfer_listener_to_caller(listener, caller, now);
@@ -162,7 +166,7 @@ fn test_handshake_without_encryption() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     assert_eq!(caller.state(), ConnectionState::Connected);
     assert_eq!(listener.state(), ConnectionState::Connected);
@@ -192,7 +196,7 @@ fn test_handshake_with_encryption() {
     let mut caller = SrtConnection::new_caller(caller_opts);
     let mut listener = SrtConnection::new_listener(listener_opts);
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     assert_eq!(caller.state(), ConnectionState::Connected);
     assert_eq!(listener.state(), ConnectionState::Connected);
@@ -218,7 +222,7 @@ fn test_handshake_with_aes256() {
     let mut caller = SrtConnection::new_caller(caller_opts);
     let mut listener = SrtConnection::new_listener(listener_opts);
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     assert_eq!(caller.state(), ConnectionState::Connected);
     assert_eq!(listener.state(), ConnectionState::Connected);
@@ -238,7 +242,7 @@ fn test_handshake_with_stream_id() {
     let mut caller = SrtConnection::new_caller(caller_opts);
     let mut listener = SrtConnection::new_listener(listener_opts);
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // Listener 側で Stream ID を受信できていることを確認
     assert_eq!(listener.peer_stream_id(), Some(stream_id.as_str()));
@@ -253,7 +257,7 @@ fn test_data_transfer_caller_to_listener() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while caller.poll_event().is_some() {}
@@ -262,7 +266,7 @@ fn test_data_transfer_caller_to_listener() {
     // Caller からデータ送信
     let test_data = b"Hello, SRT!";
     let now = ts(100_000);
-    caller.send(test_data, now).expect("send should succeed");
+    caller.send(test_data, now).expect("送信は成功する想定");
 
     // パケット転送
     transfer_caller_to_listener(&mut caller, &mut listener, now);
@@ -270,7 +274,7 @@ fn test_data_transfer_caller_to_listener() {
     // ACK タイマー発火をシミュレート (データ配信のため)
     listener
         .handle_timer(TimerId::Ack, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // Listener 側でデータ受信を確認
     let received = collect_received_data(&mut listener);
@@ -298,7 +302,7 @@ fn test_data_transfer_with_encryption() {
     let mut caller = SrtConnection::new_caller(caller_opts);
     let mut listener = SrtConnection::new_listener(listener_opts);
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while caller.poll_event().is_some() {}
@@ -307,7 +311,7 @@ fn test_data_transfer_with_encryption() {
     // 暗号化されたデータ送信
     let test_data = b"Encrypted message!";
     let now = ts(100_000);
-    caller.send(test_data, now).expect("send should succeed");
+    caller.send(test_data, now).expect("送信は成功する想定");
 
     // パケット転送
     transfer_caller_to_listener(&mut caller, &mut listener, now);
@@ -315,7 +319,7 @@ fn test_data_transfer_with_encryption() {
     // ACK タイマー発火
     listener
         .handle_timer(TimerId::Ack, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // 復号化されたデータを確認
     let received = collect_received_data(&mut listener);
@@ -328,7 +332,7 @@ fn test_multiple_data_packets() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while caller.poll_event().is_some() {}
@@ -339,7 +343,7 @@ fn test_multiple_data_packets() {
 
     for (i, data) in packets.iter().enumerate() {
         let now = ts(100_000 + (i as u64) * 1000);
-        caller.send(data, now).expect("send should succeed");
+        caller.send(data, now).expect("送信は成功する想定");
         transfer_caller_to_listener(&mut caller, &mut listener, now);
     }
 
@@ -347,7 +351,7 @@ fn test_multiple_data_packets() {
     let now = ts(200_000);
     listener
         .handle_timer(TimerId::Ack, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // 全パケット受信を確認
     let received = collect_received_data(&mut listener);
@@ -366,7 +370,7 @@ fn test_bidirectional_communication() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while caller.poll_event().is_some() {}
@@ -377,22 +381,22 @@ fn test_bidirectional_communication() {
     // Caller → Listener
     caller
         .send(b"From Caller", now)
-        .expect("send should succeed");
+        .expect("送信は成功する想定");
     transfer_caller_to_listener(&mut caller, &mut listener, now);
 
     // Listener → Caller
     listener
         .send(b"From Listener", now)
-        .expect("send should succeed");
+        .expect("送信は成功する想定");
     transfer_listener_to_caller(&mut listener, &mut caller, now);
 
     // ACK タイマー発火
     caller
         .handle_timer(TimerId::Ack, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
     listener
         .handle_timer(TimerId::Ack, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // 受信確認
     let caller_received = collect_received_data(&mut caller);
@@ -414,7 +418,7 @@ fn test_disconnect() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while caller.poll_event().is_some() {}
@@ -434,7 +438,7 @@ fn test_disconnect() {
             disconnected = true;
         }
     }
-    assert!(disconnected, "listener should receive disconnected event");
+    assert!(disconnected, "Listener は切断イベントを受信する想定");
 
     assert_eq!(listener.state(), ConnectionState::Disconnected);
 }
@@ -456,9 +460,9 @@ fn test_send_before_connected() {
 fn test_caller_connect_twice() {
     let mut caller = SrtConnection::new_caller(test_options());
 
-    caller.connect(ts(0)).expect("first connect should succeed");
+    caller.connect(ts(0)).expect("初回の接続は成功する想定");
 
-    // 2回目の connect はエラーにならない (状態がすでに変わっているため)
+    // 2 回目の connect はエラーにならない (状態がすでに変わっているため)
     // ただし Caller 以外で connect を呼ぶとエラー
     let mut listener = SrtConnection::new_listener(test_options());
     let result = listener.connect(ts(0));
@@ -474,13 +478,13 @@ fn test_keepalive_timer() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // Keepalive タイマー発火
     let now = ts(1_000_000);
     caller
         .handle_timer(TimerId::Keepalive, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // Keepalive パケットが送信される
     let mut has_packet = false;
@@ -497,13 +501,13 @@ fn test_nak_timer() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // NAK タイマー発火
     let now = ts(1_000_000);
     listener
         .handle_timer(TimerId::Nak, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // 接続は維持される
     assert_eq!(listener.state(), ConnectionState::Connected);
@@ -514,13 +518,13 @@ fn test_retransmit_timer() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // Retransmit タイマー発火
     let now = ts(1_000_000);
     caller
         .handle_timer(TimerId::Retransmit, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // 接続は維持される
     assert_eq!(caller.state(), ConnectionState::Connected);
@@ -531,7 +535,7 @@ fn test_inactivity_timeout() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while caller.poll_event().is_some() {}
@@ -540,7 +544,7 @@ fn test_inactivity_timeout() {
     let now = ts(10_000_000);
     caller
         .handle_timer(TimerId::Inactivity, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // 切断される
     assert_eq!(caller.state(), ConnectionState::Disconnected);
@@ -564,19 +568,19 @@ fn test_sender_stats() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // 初期状態の統計
-    let stats = caller.sender_stats().expect("stats should be available");
+    let stats = caller.sender_stats().expect("統計情報が取得できる想定");
     assert_eq!(stats.packets_in_buffer, 0);
     assert_eq!(stats.total_sent, 0);
 
     // データ送信
     let now = ts(100_000);
-    caller.send(b"test data", now).expect("send should succeed");
+    caller.send(b"test data", now).expect("送信は成功する想定");
 
     // 送信後の統計
-    let stats = caller.sender_stats().expect("stats should be available");
+    let stats = caller.sender_stats().expect("統計情報が取得できる想定");
     assert_eq!(stats.packets_in_buffer, 1);
     assert_eq!(stats.total_sent, 1);
 }
@@ -586,23 +590,19 @@ fn test_receiver_stats() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // 初期状態の統計
-    let stats = listener
-        .receiver_stats()
-        .expect("stats should be available");
+    let stats = listener.receiver_stats().expect("統計情報が取得できる想定");
     assert_eq!(stats.total_received, 0);
 
     // データ受信
     let now = ts(100_000);
-    caller.send(b"test data", now).expect("send should succeed");
+    caller.send(b"test data", now).expect("送信は成功する想定");
     transfer_caller_to_listener(&mut caller, &mut listener, now);
 
     // 受信後の統計
-    let stats = listener
-        .receiver_stats()
-        .expect("stats should be available");
+    let stats = listener.receiver_stats().expect("統計情報が取得できる想定");
     assert_eq!(stats.total_received, 1);
 }
 
@@ -615,14 +615,14 @@ fn test_packet_pacing() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // パケット送信間隔を設定 (1000μs = 1ms)
     caller.set_packet_send_period(1000);
 
     // 最初の送信
     let now = ts(100_000);
-    caller.send(b"first", now).expect("send should succeed");
+    caller.send(b"first", now).expect("送信は成功する想定");
 
     // 直後は送信不可
     assert!(!caller.can_send_with_pacing(ts(100_500)));
@@ -642,25 +642,25 @@ fn test_ack_ackack_flow() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // データ送信
     let now = ts(100_000);
-    caller.send(b"test data", now).expect("send should succeed");
+    caller.send(b"test data", now).expect("送信は成功する想定");
     transfer_caller_to_listener(&mut caller, &mut listener, now);
 
     // ACK 生成 (Listener)
     let now = ts(110_000);
     listener
         .handle_timer(TimerId::Ack, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // ACK を Caller に転送
     transfer_listener_to_caller(&mut listener, &mut caller, now);
 
     // Caller が ACKACK を送信
     // (送信バッファがクリアされる)
-    let stats = caller.sender_stats().expect("stats should be available");
+    let stats = caller.sender_stats().expect("統計情報が取得できる想定");
     assert_eq!(stats.packets_in_buffer, 0);
 }
 
@@ -669,14 +669,14 @@ fn test_has_retransmit() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // 初期状態では再送なし
     assert!(!caller.has_retransmit());
 
     // データ送信
     let now = ts(100_000);
-    caller.send(b"test", now).expect("send should succeed");
+    caller.send(b"test", now).expect("送信は成功する想定");
 
     // まだ再送リストは空
     assert!(!caller.has_retransmit());
@@ -687,17 +687,17 @@ fn test_process_retransmit() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // データ送信
     let now = ts(100_000);
-    caller.send(b"test", now).expect("send should succeed");
+    caller.send(b"test", now).expect("送信は成功する想定");
 
     // 再送処理 (NAK がなければ何もしない)
     caller.process_retransmit(now);
 
     // パケットはまだバッファにある
-    let stats = caller.sender_stats().expect("stats should be available");
+    let stats = caller.sender_stats().expect("統計情報が取得できる想定");
     assert_eq!(stats.packets_in_buffer, 1);
 }
 
@@ -713,7 +713,7 @@ fn test_can_send() {
     // 未接続時は送信不可
     assert!(!caller.can_send());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // 接続後は送信可能
     assert!(caller.can_send());
@@ -724,7 +724,7 @@ fn test_large_data_transfer() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while caller.poll_event().is_some() {}
@@ -733,7 +733,7 @@ fn test_large_data_transfer() {
     // 2KB のデータを送信 (複数パケットに分割される可能性)
     let test_data = vec![0xAB; 2000];
     let now = ts(100_000);
-    caller.send(&test_data, now).expect("send should succeed");
+    caller.send(&test_data, now).expect("送信は成功する想定");
 
     // パケット転送
     transfer_caller_to_listener(&mut caller, &mut listener, now);
@@ -741,7 +741,7 @@ fn test_large_data_transfer() {
     // ACK タイマー発火
     listener
         .handle_timer(TimerId::Ack, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // データ受信を確認
     let received = collect_received_data(&mut listener);
@@ -772,7 +772,7 @@ fn test_receive_encrypted_data_with_aes256() {
     let mut caller = SrtConnection::new_caller(caller_opts);
     let mut listener = SrtConnection::new_listener(listener_opts);
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while caller.poll_event().is_some() {}
@@ -781,7 +781,7 @@ fn test_receive_encrypted_data_with_aes256() {
     // 暗号化されたデータ送信
     let test_data = b"AES-256 encrypted message!";
     let now = ts(100_000);
-    caller.send(test_data, now).expect("send should succeed");
+    caller.send(test_data, now).expect("送信は成功する想定");
 
     // パケット転送
     transfer_caller_to_listener(&mut caller, &mut listener, now);
@@ -789,7 +789,7 @@ fn test_receive_encrypted_data_with_aes256() {
     // ACK タイマー発火
     listener
         .handle_timer(TimerId::Ack, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // 復号化されたデータを確認
     let received = collect_received_data(&mut listener);
@@ -802,7 +802,7 @@ fn test_listener_receive_shutdown() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while listener.poll_event().is_some() {}
@@ -821,7 +821,7 @@ fn test_listener_receive_shutdown() {
             disconnected = true;
         }
     }
-    assert!(disconnected, "caller should receive disconnected event");
+    assert!(disconnected, "Caller は切断イベントを受信する想定");
 }
 
 #[test]
@@ -829,7 +829,7 @@ fn test_multiple_sends_before_transfer() {
     let mut caller = SrtConnection::new_caller(test_options());
     let mut listener = SrtConnection::new_listener(test_options());
 
-    establish_connection(&mut caller, &mut listener).expect("connection should be established");
+    establish_connection(&mut caller, &mut listener).expect("接続の確立は成功する想定");
 
     // イベントをクリア
     while caller.poll_event().is_some() {}
@@ -842,7 +842,7 @@ fn test_multiple_sends_before_transfer() {
         let data = format!("Message {}", i);
         caller
             .send(data.as_bytes(), now)
-            .expect("send should succeed");
+            .expect("送信は成功する想定");
     }
 
     // まとめてパケット転送
@@ -851,7 +851,7 @@ fn test_multiple_sends_before_transfer() {
     // ACK タイマー発火
     listener
         .handle_timer(TimerId::Ack, now)
-        .expect("timer should succeed");
+        .expect("タイマー処理は成功する想定");
 
     // 全データ受信を確認
     let received = collect_received_data(&mut listener);

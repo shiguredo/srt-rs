@@ -5,19 +5,20 @@ edition = "2024"
 publish = false
 
 [dependencies]
+# 乱数生成 (ソケット ID と初期シーケンス番号)
 aws-lc-rs = "1.19"
+# MPEG2-TS の解析
 mpeg2ts = "0.6"
+# コマンドライン引数のパース
 noargs = "0.4"
+# MP4 のマックス
 shiguredo_mp4 = "2026.5"
+# 本体ライブラリ
 shiguredo_srt = { path = "../.." }
+# 非同期ランタイム (UDP ソケットとタイマー)
 tokio = {
   version = "1.54",
-  features = [
-    "macros",
-    "net",
-    "rt-multi-thread",
-    "time",
-  ]
+  features = ["macros", "net", "rt-multi-thread", "time"]
 }
 # ログ出力 (ユーザー向け表示を eprintln から移行する)
 tracing = "0.1"

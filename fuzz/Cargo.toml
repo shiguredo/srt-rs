@@ -22,5 +22,7 @@ path = "fuzz_targets/fuzz_handshake_decode.rs"
 test = false
 
 [dependencies]
+# Fuzzing ターゲットの実行
 libfuzzer-sys = "0.4"
+# 本体ライブラリ
 shiguredo_srt = { path = ".." }

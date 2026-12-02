@@ -29,7 +29,7 @@
 
 use aws_lc_rs::cipher::{AES_128, AES_256, DecryptingKey, DecryptionContext, UnboundCipherKey};
 use aws_lc_rs::iv::{FixedLength, IV_LEN_128_BIT};
-use shiguredo_srt::{CryptoContext, KeyLength};
+use shiguredo_srt::crypto::{CryptoContext, KeyLength};
 
 /// SRT 仕様の byte 配置に従ってカウンタブロック (AES-CTR の初期 IV) を構築する。
 ///
@@ -59,11 +59,11 @@ fn aes_ctr_apply(sek: &[u8], iv: &[u8; 16], data: &mut [u8]) {
         _ => unreachable!("SEK length must be 16 or 32"),
     };
     let unbound =
-        UnboundCipherKey::new(algorithm, sek).expect("UnboundCipherKey should be created");
-    let key = DecryptingKey::ctr(unbound).expect("CTR key should be created");
+        UnboundCipherKey::new(algorithm, sek).expect("UnboundCipherKey の生成は成功する想定");
+    let key = DecryptingKey::ctr(unbound).expect("CTR 鍵の生成は成功する想定");
     let context = DecryptionContext::Iv128(FixedLength::<IV_LEN_128_BIT>::from(iv));
     key.decrypt(data, context)
-        .expect("CTR apply should succeed");
+        .expect("CTR の適用は成功する想定");
 }
 
 /// 仕様の byte 配置で構築したカウンタブロックで計算した暗号文と
@@ -79,10 +79,10 @@ fn assert_kat(
     aes_ctr_apply(sek, &spec_counter_block(&salt, packet_index), &mut expected);
 
     let mut ctx = CryptoContext::new_sender("test_passphrase", key_length, salt, sek)
-        .expect("sender should be created");
+        .expect("Sender の生成は成功する想定");
     let mut actual = plaintext.to_vec();
     ctx.encrypt(packet_index, &mut actual)
-        .expect("encrypt should succeed");
+        .expect("暗号化は成功する想定");
 
     assert_eq!(
         actual, expected,

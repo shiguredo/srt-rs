@@ -15,8 +15,8 @@
 //! - `r`: Resource Name (リソース名)
 //! - `h`: Host Name (ホスト名)
 //! - `s`: Session ID (セッション ID)
-//! - `t`: Type (stream, file, auth)
-//! - `m`: Mode (request, publish, bidirectional)
+//! - `t`: 種別 (stream, file, auth)
+//! - `m`: モード (request, publish, bidirectional)
 //!
 //! ## 例
 //!

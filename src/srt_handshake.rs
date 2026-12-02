@@ -26,6 +26,7 @@ use crate::srt_packet::{ControlPacket, ControlType};
 
 /// ハンドシェイクバージョン
 pub const HS_VERSION_4: u32 = 4;
+/// ハンドシェイクバージョン (INDUCTION 応答以降)
 pub const HS_VERSION_5: u32 = 5;
 
 /// デフォルト MTU サイズ
@@ -65,7 +66,7 @@ impl HandshakeType {
 }
 
 /// SRT Magic Code (HSv5 確認用)
-pub const SRT_MAGIC_CODE: u16 = 0x4A17;
+pub(crate) const SRT_MAGIC_CODE: u16 = 0x4A17;
 
 /// ハンドシェイク拡張フラグ
 pub mod extension_flags {
@@ -330,7 +331,7 @@ impl HandshakePacket {
         write_u32(&mut control_info, self.socket_id);
         write_u32(&mut control_info, self.syn_cookie);
 
-        // Peer IP
+        // ピア IP
         encode_peer_ip(&self.peer_ip, &mut control_info);
 
         // 拡張
@@ -637,8 +638,10 @@ pub enum HandshakeState {
 
 /// Key Material メッセージ
 ///
-/// SRT 仕様 §3.2.1 に基づく Key Material 構造体。
+/// 根拠資料: draft-sharabayko-srt.md の「Key Material」セクション
+/// (#sec-ctrlpkt-km) に基づく Key Material 構造体。
 /// ハンドシェイク拡張 (KMREQ/KMRSP) で使用される。
+/// 仕様の節構成・表現は将来変更される可能性がある。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KmMessage {
     /// KM バージョン (V): 3 bits, 現在は 1
@@ -657,7 +660,7 @@ pub struct KmMessage {
     pub stream_encapsulation: u8,
     /// 鍵長
     pub key_length: KeyLength,
-    /// Salt (16 bytes)
+    /// Salt (16 バイト)
     pub salt: [u8; 16],
     /// ラップされた SEK
     pub wrapped_key: Vec<u8>,
@@ -673,18 +676,15 @@ const KM_VERSION: u8 = 1;
 const KM_PACKET_TYPE: u8 = 2;
 
 /// 暗号化方式
-#[expect(dead_code)]
-pub mod cipher_type {
+pub(crate) mod cipher_type {
     /// AES-CTR
-    pub const AES_CTR: u8 = 2;
-    /// AES-GCM (v1.6.0 以降)
-    pub const AES_GCM: u8 = 4;
+    pub(crate) const AES_CTR: u8 = 2;
 }
 
 /// ストリームカプセル化
-pub mod stream_encapsulation {
+pub(crate) mod stream_encapsulation {
     /// MPEG-TS/SRT
-    pub const MPEG_TS_SRT: u8 = 2;
+    pub(crate) const MPEG_TS_SRT: u8 = 2;
 }
 
 impl KmMessage {
@@ -717,27 +717,27 @@ impl KmMessage {
         let first_byte = (self.version << 4) | self.packet_type;
         write_u8(&mut buf, first_byte);
         write_u16(&mut buf, KM_SIGNATURE);
-        // Resv1 (6 bits) | KK (2 bits)
+        // Resv1 (6 ビット) | KK (2 ビット)
         write_u8(&mut buf, self.key_flag.to_kk_field());
 
-        // KEKI (32 bits)
+        // KEKI (32 ビット)
         write_u32(&mut buf, self.keki);
 
-        // Cipher (8) | Auth (8) | SE (8) | Resv2 (8)
+        // Cipher (8 ビット) | Auth (8 ビット) | SE (8 ビット) | Resv2 (8 ビット)
         write_u8(&mut buf, self.cipher);
         write_u8(&mut buf, self.auth);
         write_u8(&mut buf, self.stream_encapsulation);
         write_u8(&mut buf, 0); // Resv2
 
-        // Resv3 (16) | SLen/4 (8) | KLen/4 (8)
+        // Resv3 (16 ビット) | SLen/4 (8 ビット) | KLen/4 (8 ビット)
         write_u16(&mut buf, 0); // Resv3
         write_u8(&mut buf, 4); // SLen/4 = 16/4 = 4
         write_u8(&mut buf, (self.key_length.len() / 4) as u8); // KLen/4
 
-        // Salt (16 bytes)
+        // Salt (16 バイト)
         write_bytes(&mut buf, &self.salt);
 
-        // Wrapped Key
+        // ラップ済み鍵
         write_bytes(&mut buf, &self.wrapped_key);
 
         buf
@@ -770,13 +770,13 @@ impl KmMessage {
         // KEKI
         let keki = read_u32(&mut buf)?;
 
-        // Cipher, Auth, SE, Resv2
+        // Cipher, Auth, SE, Resv2 フィールド
         let cipher = read_u8(&mut buf)?;
         let auth = read_u8(&mut buf)?;
         let stream_encapsulation = read_u8(&mut buf)?;
         let _resv2 = read_u8(&mut buf)?;
 
-        // Resv3, SLen/4, KLen/4
+        // Resv3, SLen/4, KLen/4 フィールド
         let _resv3 = read_u16(&mut buf)?;
         let slen_div4 = read_u8(&mut buf)? as usize;
         let klen_div4 = read_u8(&mut buf)? as usize;

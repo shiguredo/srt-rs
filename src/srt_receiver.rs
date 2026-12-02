@@ -241,9 +241,6 @@ impl LinkCapacityEstimator {
 struct ReceivedPacket {
     /// パケットデータ
     packet: DataPacket,
-    /// 受信時刻 (統計・ジッター計算用)
-    #[expect(dead_code)]
-    recv_time: Timestamp,
     /// 配信予定時刻 (TSBPD)
     delivery_time: Timestamp,
 }
@@ -486,7 +483,6 @@ impl ReceiverBuffer {
             seq,
             ReceivedPacket {
                 packet,
-                recv_time: now,
                 delivery_time,
             },
         );
@@ -557,6 +553,7 @@ impl ReceiverBuffer {
         // TSBPD ラップアラウンド期間の終了判定
         // 仕様 (draft-sharabayko-srt.md の #tsbpd-time-base 節):
         // "ends once the packet with timestamp within (30, 60) seconds interval is delivered"
+        // (タイムスタンプが 30 秒から 60 秒の区間に入ったパケットが配信された時点で終了する)
         if self.tsbpd_enabled && self.wrapping_period_active {
             let ts = entry.packet.timestamp as u64;
             if (WRAPPING_PERIOD_END_MIN..WRAPPING_PERIOD_END_MAX).contains(&ts) {

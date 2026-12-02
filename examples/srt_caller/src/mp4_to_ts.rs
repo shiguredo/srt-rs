@@ -614,7 +614,7 @@ impl Mp4ToTsConverter {
         };
 
         // PES optional header の長さを計算
-        // 3 bytes (flags + header_len) + 5 bytes (PTS) + 5 bytes (DTS, optional) + 6 bytes (ESCR, optional)
+        // 3 バイト (flags + header_len) + 5 バイト (PTS) + 5 バイト (DTS、任意) + 6 バイト (ESCR、任意)
         let pes_optional_header_len: usize =
             3 + pes_header.pts.map_or(0, |_| 5) + pes_header.dts.map_or(0, |_| 5);
 
@@ -647,7 +647,7 @@ impl Mp4ToTsConverter {
             }
 
             // Adaptation field のサイズを計算
-            // 1 byte (length) + 1 byte (flags) + 6 bytes (PCR, optional)
+            // 1 バイト (length) + 1 バイト (flags) + 6 バイト (PCR、任意)
             let adaptation_len = adaptation_field
                 .as_ref()
                 .map(|a| 2 + a.pcr.map_or(0, |_| 6))

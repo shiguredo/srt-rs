@@ -20,10 +20,10 @@ const PBKDF2_ITERATIONS: u32 = 2048;
 /// 鍵長
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum KeyLength {
-    /// AES-128 (16 bytes)
+    /// AES-128 (16 バイト)
     #[default]
     Aes128 = 16,
-    /// AES-256 (32 bytes)
+    /// AES-256 (32 バイト)
     Aes256 = 32,
 }
 
@@ -117,7 +117,7 @@ pub struct CryptoContext {
     sek_even: Vec<u8>,
     /// Stream Encrypting Key (奇数)
     sek_odd: Vec<u8>,
-    /// Salt (16 bytes)
+    /// Salt (16 バイト)
     salt: [u8; 16],
     /// 現在使用中の鍵
     current_key: KeyFlag,
@@ -450,10 +450,10 @@ fn encrypt_payload(
     // カウンタブロック (AES-CTR の初期 IV) を構築する。
     // 根拠資料: draft-sharabayko-srt.md「Encryption」セクション内「AES Counter」サブセクション。
     // 128-bit のカウンタブロックをビッグエンディアンの 16 バイト配列とみなすと:
-    //   - bits 0-15 (bytes 14-15): block counter。各パケットの先頭ブロックでは 0。Salt とは XOR しない
-    //   - bits 16-47 (bytes 10-13): packet index
-    //   - bits 48-127 (bytes 0-9): ゼロ
-    //   - 上位 112 bits (bytes 0-13) を IV = MSB(112, Salt) (= salt[0..14]) と XOR する
+    //   - ビット 0-15 (バイト 14-15): block counter。各パケットの先頭ブロックでは 0。Salt とは XOR しない
+    //   - ビット 16-47 (バイト 10-13): パケットインデックス
+    //   - ビット 48-127 (バイト 0-9): ゼロ
+    //   - 上位 112 ビット (バイト 0-13) を IV = MSB(112, Salt) (= salt[0..14]) と XOR する
     // この構造は libsrt の haicrypt 実装のカウンタブロックと一致する。
     // 仕様の節構成・行番号・式表現は将来変更される可能性がある。
     let mut iv = [0u8; 16];

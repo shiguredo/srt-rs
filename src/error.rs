@@ -1,3 +1,5 @@
+//! SRT ライブラリのエラー型とエラー種別
+
 use std::backtrace::{Backtrace, BacktraceStatus};
 use std::panic::Location;
 

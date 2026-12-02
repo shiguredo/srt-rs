@@ -1,9 +1,14 @@
-/// sansio パターンで時間を外部から与えるためのタイムスタンプ型
-///
-/// マイクロ秒単位の時刻を表す。SRT プロトコルでは接続確立からの
-/// 相対時刻をマイクロ秒単位で扱う。
+//! sansio パターンで時間を外部から与えるためのタイムスタンプ型
+//!
+//! マイクロ秒単位の時刻を表す。SRT プロトコルでは接続確立からの
+//! 相対時刻をマイクロ秒単位で扱う。
+
+/// マイクロ秒単位のタイムスタンプ
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-pub struct Timestamp(pub u64);
+pub struct Timestamp(
+    /// マイクロ秒単位の時刻
+    pub u64,
+);
 
 impl Timestamp {
     /// マイクロ秒からタイムスタンプを生成する

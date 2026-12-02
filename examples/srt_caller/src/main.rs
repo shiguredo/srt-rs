@@ -2,10 +2,10 @@
 //!
 //! MP4 ファイルを MPEG2-TS に変換して SRT で送信する
 //!
-//! Usage:
-//!   cargo run -p srt-caller -- --host 127.0.0.1 --port 9000 --input video.mp4
-//!   cargo run -p srt-caller -- --host 127.0.0.1 --port 9000 --input video.mp4 --passphrase secret
-//!   cat video.ts | cargo run -p srt-caller -- --host 127.0.0.1 --port 9000
+//! 使い方:
+//!   cargo run -p srt_caller -- --host 127.0.0.1 --port 9000 --input video.mp4
+//!   cargo run -p srt_caller -- --host 127.0.0.1 --port 9000 --input video.mp4 --passphrase secret
+//!   cat video.ts | cargo run -p srt_caller -- --host 127.0.0.1 --port 9000
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -13,10 +13,11 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use shiguredo_srt::{
-    ConnectionEvent, ConnectionOptions, ConnectionOutput, ConnectionState, KeyLength,
-    SrtConnection, TimerId, Timestamp,
+use shiguredo_srt::crypto::KeyLength;
+use shiguredo_srt::srt_connection::{
+    ConnectionEvent, ConnectionOptions, ConnectionOutput, ConnectionState, SrtConnection, TimerId,
 };
+use shiguredo_srt::time::Timestamp;
 use tokio::net::UdpSocket;
 use tokio::time::Instant;
 use tracing::{error, info};

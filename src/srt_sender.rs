@@ -49,10 +49,6 @@ pub struct SenderBuffer {
     /// 輻輳ウィンドウサイズ
     congestion_window: u32,
 
-    /// バッファ最大サイズ (パケット数)
-    #[expect(dead_code)]
-    max_buffer_size: u32,
-
     /// レイテンシ (マイクロ秒)
     latency_us: u64,
     /// パケット送信間隔 (マイクロ秒)
@@ -76,7 +72,6 @@ impl SenderBuffer {
             next_msg: 1,
             flow_window,
             congestion_window: 16, // 初期値
-            max_buffer_size: 8192,
             latency_us: latency_ms as u64 * 1000,
             packet_send_period: 0, // 初期値は制限なし
             last_send_time: None,

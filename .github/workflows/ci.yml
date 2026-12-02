@@ -31,7 +31,7 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo check --workspace
       - run: cargo test --workspace
-      - run: cargo clippy --workspace -- -D warnings
+      - run: cargo clippy --workspace --all-targets -- -D warnings
 
   slack_notify:
     needs: [ci]

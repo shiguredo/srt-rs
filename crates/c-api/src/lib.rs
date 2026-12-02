@@ -12,10 +12,11 @@ use std::ffi::{CStr, c_char};
 use std::ptr;
 use std::slice;
 
-use shiguredo_srt::{
-    ConnectionEvent, ConnectionOptions, ConnectionOutput, ConnectionState, KeyLength,
-    SrtConnection, Timestamp,
+use shiguredo_srt::crypto::KeyLength;
+use shiguredo_srt::srt_connection::{
+    ConnectionEvent, ConnectionOptions, ConnectionOutput, ConnectionState, SrtConnection,
 };
+use shiguredo_srt::time::Timestamp;
 
 /// バージョン文字列
 #[unsafe(no_mangle)]

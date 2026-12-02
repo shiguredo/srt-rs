@@ -1,7 +1,8 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use shiguredo_srt::{HandshakePacket, SrtPacket};
+use shiguredo_srt::srt_handshake::HandshakePacket;
+use shiguredo_srt::srt_packet::SrtPacket;
 
 fuzz_target!(|data: &[u8]| {
     // まず SrtPacket としてデコードを試行

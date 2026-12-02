@@ -70,9 +70,9 @@ Rust で実装された Sans I/O な SRT (Secure Reliable Transport) プロト�
 SRT Listener (受信側) の例です。
 
 ```bash
-cargo run -p srt-listener -- --port 9000
-cargo run -p srt-listener -- --port 9000 --passphrase secret
-cargo run -p srt-listener -- --host 127.0.0.1 --port 9000
+cargo run -p srt_listener -- --port 9000
+cargo run -p srt_listener -- --port 9000 --passphrase secret
+cargo run -p srt_listener -- --host 127.0.0.1 --port 9000
 ```
 
 Listener は Caller の接続確立（Connected）から切断までに受信したデータを、
@@ -90,9 +90,9 @@ Listener は Caller の接続確立（Connected）から切断までに受信し
 SRT Caller (送信側) の例です。
 
 ```bash
-cargo run -p srt-caller -- --host 127.0.0.1 --port 9000
-cargo run -p srt-caller -- --host 127.0.0.1 --port 9000 --passphrase secret
-cat input.ts | cargo run -p srt-caller -- --host 127.0.0.1 --port 9000
+cargo run -p srt_caller -- --host 127.0.0.1 --port 9000
+cargo run -p srt_caller -- --host 127.0.0.1 --port 9000 --passphrase secret
+cat input.ts | cargo run -p srt_caller -- --host 127.0.0.1 --port 9000
 ```
 
 **オプション:**
@@ -105,10 +105,10 @@ cat input.ts | cargo run -p srt-caller -- --host 127.0.0.1 --port 9000
 
 ```bash
 # ターミナル 1: Listener 起動
-cargo run -p srt-listener -- --port 9000
+cargo run -p srt_listener -- --port 9000
 
 # ターミナル 2: Caller からデータ送信
-echo 'Hello, SRT!' | cargo run -p srt-caller -- --host 127.0.0.1 --port 9000
+echo 'Hello, SRT!' | cargo run -p srt_caller -- --host 127.0.0.1 --port 9000
 ```
 
 ## FFmpeg との連携
@@ -117,7 +117,7 @@ echo 'Hello, SRT!' | cargo run -p srt-caller -- --host 127.0.0.1 --port 9000
 
 ```bash
 # Listener 起動
-cargo run -p srt-listener -- --port 9000
+cargo run -p srt_listener -- --port 9000
 
 # FFmpeg から送信
 ffmpeg -re -i input.mp4 -c copy -f mpegts "srt://127.0.0.1:9000?mode=caller"
@@ -130,7 +130,7 @@ ffmpeg -re -i input.mp4 -c copy -f mpegts "srt://127.0.0.1:9000?mode=caller"
 ffmpeg -i "srt://0.0.0.0:9000?mode=listener" -c copy output.ts
 
 # Caller から送信
-cat input.ts | cargo run -p srt-caller -- --host 127.0.0.1 --port 9000
+cat input.ts | cargo run -p srt_caller -- --host 127.0.0.1 --port 9000
 ```
 
 ## OBS との連携
@@ -140,7 +140,7 @@ cat input.ts | cargo run -p srt-caller -- --host 127.0.0.1 --port 9000
 1. Listener を起動:
 
    ```bash
-   cargo run -p srt-listener -- --port 9000
+   cargo run -p srt_listener -- --port 9000
    ```
 
 2. OBS の設定:

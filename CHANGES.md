@@ -11,6 +11,8 @@
 
 ## develop
 
+- [CHANGE] lib.rs の re-export を廃止し、各モジュールを直接参照する形に変更する
+  - @voluntas
 - [CHANGE] デバッグ出力を eprintln! から tracing に移行し ConnectionOptions::debug を削除する
   - @voluntas
 - [FIX] check_km_refresh が KeyRefreshNeeded イベントを重複発行する問題を修正する
@@ -56,7 +58,7 @@
 
 ### misc
 
-- [CHANGE] MSRV (rust-version) を 1.88 から 1.93 に上げる
+- [CHANGE] MSRV (rust-version) を 1.88 から 1.95 に上げる
   - @voluntas
 - [CHANGE] sequence_less_than / sequence_greater_than を srt_packet.rs に集約する
   - @voluntas
@@ -81,4 +83,14 @@
 - [UPDATE] tests/sansio_test.rs を tests/test_srt_connection.rs にリネームする
   - @voluntas
 - [UPDATE] 字幕トラックを含む MP4 を MPEG2-TS へ変換する際に、字幕トラックを無視するよう対応する
+  - @voluntas
+- [UPDATE] PBT を proptest から noprop に移行する
+  - @voluntas
+- [UPDATE] PBT のファイル名を対応するモジュール名に合わせる
+  - @voluntas
+- [UPDATE] CI と Makefile の cargo clippy に --all-targets を追加する
+  - @voluntas
+- [UPDATE] コメント・doc・テストメッセージを日本語に統一する
+  - @voluntas
+- [UPDATE] 未使用コードと不要な公開項目を削除する
   - @voluntas

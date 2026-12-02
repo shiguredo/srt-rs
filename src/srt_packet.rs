@@ -11,7 +11,7 @@ pub const SRT_HEADER_SIZE: usize = 16;
 
 /// パケットタイプ
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PacketType {
+pub(crate) enum PacketType {
     /// データパケット (F=0)
     Data,
     /// 制御パケット (F=1)
@@ -20,7 +20,7 @@ pub enum PacketType {
 
 impl PacketType {
     /// 最初の 32 ビットからパケットタイプを判定
-    pub fn from_first_word(word: u32) -> Self {
+    fn from_first_word(word: u32) -> Self {
         if word & 0x8000_0000 != 0 {
             PacketType::Control
         } else {
@@ -179,11 +179,11 @@ impl DataPacket {
 
     /// バイト列にエンコード
     pub fn encode(&self, buf: &mut Vec<u8>) {
-        // First word: F=0, sequence_number
+        // 1 ワード目: F=0, sequence_number
         let first_word = self.sequence_number & 0x7FFF_FFFF;
         write_u32(buf, first_word);
 
-        // Second word: PP, O, KK, R, message_number
+        // 2 ワード目: PP, O, KK, R, message_number
         let second_word = ((self.position.to_bits() as u32) << 30)
             | ((self.order_flag as u32) << 29)
             | ((self.encryption_flag as u32 & 0b11) << 27)
@@ -308,7 +308,7 @@ impl ControlPacket {
 
     /// バイト列にエンコード
     pub fn encode(&self, buf: &mut Vec<u8>) {
-        // First word: F=1, control_type, subtype
+        // 1 ワード目: F=1, control_type, subtype
         let first_word = 0x8000_0000
             | ((self.control_type as u32 & 0x7FFF) << 16)
             | (self.subtype as u32 & 0xFFFF);
@@ -362,7 +362,7 @@ mod tests {
             .expect("エンコード済みパケットのデコードは成功する想定")
         {
             SrtPacket::Data(pkt) => pkt,
-            _ => panic!("expected data packet"),
+            _ => panic!("データパケットが得られる想定"),
         };
 
         assert_eq!(original, decoded);
@@ -386,7 +386,7 @@ mod tests {
             .expect("エンコード済みパケットのデコードは成功する想定")
         {
             SrtPacket::Control(pkt) => pkt,
-            _ => panic!("expected control packet"),
+            _ => panic!("制御パケットが得られる想定"),
         };
 
         assert_eq!(original, decoded);

@@ -2,10 +2,9 @@
 name = "shiguredo_srt"
 version = "2026.1.0-canary.1"
 edition = "2024"
-rust-version = "1.93"
+rust-version = "1.95"
 description = "SRT (Secure Reliable Transport) library"
 readme = "README.md"
-homepage = "https://github.com/shiguredo/srt-rs"
 repository = "https://github.com/shiguredo/srt-rs"
 license = "Apache-2.0"
 include = ["/src/**", "LICENSE", "README.md"]
@@ -20,6 +19,7 @@ members = [
 exclude = ["fuzz"]
 
 [dependencies]
+# 暗号化 (AES-CTR / PBKDF2 / 鍵ラップ) と乱数生成
 aws-lc-rs = "1.19"
 # ログ出力 (デバッグ出力を tracing-subscriber 側で制御する)
 tracing = "0.1"

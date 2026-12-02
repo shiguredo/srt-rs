@@ -316,7 +316,7 @@ fn parse_sps(sps: &[u8]) -> Result<(u16, u16, u8, u8), ConvertError> {
     // NAL ヘッダをスキップして SPS rbsp を取得
     let mut reader = BitReader::new(&sps[4..]);
 
-    // seq_parameter_set_id
+    // seq_parameter_set_id フィールド
     reader.read_ue();
 
     // High Profile 以上の場合の追加フィールド
@@ -656,10 +656,10 @@ fn build_audio_specific_config(
     sampling_frequency_index: u8,
     channel_configuration: u8,
 ) -> Vec<u8> {
-    // audioObjectType (5 bits) = profile + 1
-    // samplingFrequencyIndex (4 bits)
-    // channelConfiguration (4 bits)
-    // padding (3 bits)
+    // audioObjectType (5 ビット) = profile + 1
+    // samplingFrequencyIndex (4 ビット)
+    // channelConfiguration (4 ビット)
+    // padding (3 ビット)
     let audio_object_type = profile + 1;
     vec![
         (audio_object_type << 3) | (sampling_frequency_index >> 1),

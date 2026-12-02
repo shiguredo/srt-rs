@@ -9,7 +9,9 @@ crate-type = ["cdylib", "staticlib"]
 name = "srt"
 
 [dependencies]
+# 本体ライブラリ
 shiguredo_srt = { path = "../.." }
 
 [build-dependencies]
+# C ヘッダ (srt.h) の生成
 cbindgen = "0.29"
